@@ -1,6 +1,6 @@
 {
   "name": "redux-websocket",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "A redux middleware to handle websocket connections",
   "main": "dist/index.js",
   "scripts": {
