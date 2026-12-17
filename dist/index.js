@@ -333,6 +333,11 @@ var createMiddleware = function createMiddleware() {
   /**
    * The primary Redux middleware function.
    * Each of the actions handled are user-dispatched.
+   *
+   * Whatever the rest of the chain returns is returned, as Redux middleware must:
+   * with redux-thunk after this one, dispatching a thunk gives the thunk's result.
+   * It used to give undefined, and callers that awaited a thunk's result read it as
+   * a failure.
    */
   return function (store) {
     return function (next) {
@@ -347,15 +352,13 @@ var createMiddleware = function createMiddleware() {
             cancelReconnectsForPurpose(action.url || action.payload && action.payload.url);
             close(action.url);
             initialize(store, action.payload);
-            next(action);
-            break;
+            return next(action);
 
           // User request to disconnect
           case WEBSOCKET_DISCONNECT:
             cancelReconnectsForPurpose(action.url);
             close(action.url);
-            next(action);
-            break;
+            return next(action);
 
           // User request to send a text message
           case WEBSOCKET_SEND_TEXT:
@@ -374,8 +377,7 @@ var createMiddleware = function createMiddleware() {
                 if (oneWS.url === action.url && oneWS.readyState === 1) {
                   //websockets[i].send(message);
                   send(oneWS, _message, 2);
-                  next(action);
-                  return;
+                  return next(action);
                 }
               }
             } catch (err) {
@@ -409,8 +411,7 @@ var createMiddleware = function createMiddleware() {
                 // Same readyState guard as WEBSOCKET_SEND_TEXT: skip dead sockets.
                 if (_oneWS.url === action.url && _oneWS.readyState === 1) {
                   send(_oneWS, action.payload, 2);
-                  next(action);
-                  return;
+                  return next(action);
                 }
               }
             } catch (err) {
@@ -462,11 +463,10 @@ var createMiddleware = function createMiddleware() {
               }
             }
 
-            next(action);
-            break;
+            return next(action);
 
           default:
-            next(action);
+            return next(action);
         }
       };
     };

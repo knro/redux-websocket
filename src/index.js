@@ -303,6 +303,11 @@ const createMiddleware = () =>
   /**
    * The primary Redux middleware function.
    * Each of the actions handled are user-dispatched.
+   *
+   * Whatever the rest of the chain returns is returned, as Redux middleware must:
+   * with redux-thunk after this one, dispatching a thunk gives the thunk's result.
+   * It used to give undefined, and callers that awaited a thunk's result read it as
+   * a failure.
    */
   return (store) => (next) => (action) =>
   {
@@ -319,15 +324,13 @@ const createMiddleware = () =>
         );
         close(action.url);
         initialize(store, action.payload);
-        next(action);
-        break;
+        return next(action);
 
       // User request to disconnect
       case WEBSOCKET_DISCONNECT:
         cancelReconnectsForPurpose(action.url);
         close(action.url);
-        next(action);
-        break;
+        return next(action);
 
       // User request to send a text message
       case WEBSOCKET_SEND_TEXT:
@@ -341,8 +344,7 @@ const createMiddleware = () =>
           {
             //websockets[i].send(message);
             send(oneWS, message, 2);
-            next(action);
-            return;
+            return next(action);
           }
         }
         console.warn(
@@ -359,8 +361,7 @@ const createMiddleware = () =>
           if (oneWS.url === action.url && oneWS.readyState === 1)
           {
             send(oneWS, action.payload, 2);
-            next(action);
-            return;
+            return next(action);
           }
         }
         console.warn(
@@ -379,11 +380,10 @@ const createMiddleware = () =>
             break;
           }
         }
-        next(action);
-        break;
+        return next(action);
 
       default:
-        next(action);
+        return next(action);
     }
   };
 };
